@@ -1,0 +1,35 @@
+:root{--bg:#F6F7F9;--card:#fff;--ink:#14181F;--mut:#5B6472;--line:#E3E6EB;--pri:#1F2937;--acc:#C2410C;--ok:#047857;--err:#B91C1C}
+@media (prefers-color-scheme:dark){:root{--bg:#0F1216;--card:#171B21;--ink:#F1F3F6;--mut:#9AA3B0;--line:#262C35;--pri:#F1F3F6;--acc:#FB923C;--ok:#34D399;--err:#F87171}}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans Devanagari","Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px 48px}
+header.top{display:flex;align-items:center;justify-content:space-between;padding:18px 0}
+.brand{font-weight:800;font-size:20px;letter-spacing:-.2px}.brand span{color:var(--acc)}
+h1{font-size:26px;line-height:1.3;margin:6px 0 4px}h2{font-size:18px;margin:0 0 10px}
+.sub{color:var(--mut);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 16px}
+label{display:block;font-weight:600;margin:12px 0 6px}label small{font-weight:400;color:var(--mut)}
+input[type=text],input[type=tel],input[type=password],input[type=number],textarea,select{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit}
+input:focus,textarea:focus,select:focus,button:focus-visible,a:focus-visible,.tpl:focus-within{outline:3px solid color-mix(in srgb,var(--acc) 55%,transparent);outline-offset:1px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border:0;border-radius:12px;background:var(--pri);color:var(--bg);font:inherit;font-weight:700;cursor:pointer;text-decoration:none}
+.btn.full{width:100%}.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}.btn.danger{background:var(--err);color:#fff}.btn.sm{min-height:36px;padding:0 14px;font-size:14px;border-radius:10px}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
+.tpl{position:relative;display:block;border:2px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;background:var(--card)}
+.tpl input{position:absolute;opacity:0}.tpl img{display:block;width:100%;aspect-ratio:9/16;object-fit:cover;background:var(--line)}
+.tpl span{display:block;padding:8px 10px;font-size:14px;font-weight:600}
+.tpl:has(input:checked){border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.row{display:flex;gap:10px;align-items:flex-start}.row input[type=checkbox]{margin-top:5px;width:20px;height:20px;flex:none}
+.msg{padding:12px 14px;border-radius:12px;margin:12px 0;font-weight:600}.msg.err{background:color-mix(in srgb,var(--err) 12%,transparent);color:var(--err)}.msg.ok{background:color-mix(in srgb,var(--ok) 12%,transparent);color:var(--ok)}
+.hint{color:var(--mut);font-size:14px}
+.result{text-align:center}.result img{max-width:100%;max-height:70vh;border-radius:14px;border:1px solid var(--line)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+.spin{width:36px;height:36px;border:4px solid var(--line);border-top-color:var(--acc);border-radius:50%;margin:18px auto;animation:sp .9s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+footer{color:var(--mut);font-size:14px;text-align:center;margin-top:24px}footer a{color:inherit}
+[hidden]{display:none!important}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.tabs{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}.tabs button{min-height:40px}.tabs .on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.chip{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700;background:var(--line);color:var(--mut)}.chip.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+code.key{display:block;padding:12px;border-radius:10px;background:var(--bg);border:1px dashed var(--acc);word-break:break-all;margin:8px 0}
+.thumb{width:54px;height:96px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}

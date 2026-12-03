@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kaamo Posters — अपना पोस्टर बनाएँ</title>
+<meta name="description" content="अपने काम का पेशेवर पोस्टर 1 मिनट में बनाएँ और WhatsApp स्टेटस पर लगाएँ।">
+<link rel="stylesheet" href="/static/site.css"></head><body>
+<div class="wrap">
+<header class="top"><div class="brand">Kaamo <span>Posters</span></div><a class="hint" href="/privacy">प्राइवेसी</a></header>
+<main>
+<h1>अपने काम का पोस्टर बनाएँ</h1>
+<p class="sub">टेम्पलेट चुनें, जानकारी और फ़ोटो भरें। 1 मिनट में WhatsApp स्टेटस के लिए तैयार।</p>
+<div id="off" class="msg err" hidden>अभी पोस्टर बनाना कुछ समय के लिए बंद है। कृपया बाद में कोशिश करें।</div>
+
+<form id="form" class="card" novalidate>
+  <h2>1. टेम्पलेट चुनें</h2>
+  <div id="tpls" class="grid" role="radiogroup" aria-label="टेम्पलेट"></div>
+  <p id="notpl" class="hint" hidden>अभी कोई टेम्पलेट उपलब्ध नहीं है।</p>
+
+  <h2 style="margin-top:22px">2. जानकारी भरें</h2>
+  <label for="name">आपका नाम</label><input id="name" type="text" maxlength="60" autocomplete="name" required>
+  <label for="city">शहर / इलाक़ा <small>(वैकल्पिक)</small></label><input id="city" type="text" maxlength="60">
+  <label for="title">काम का नाम, अंग्रेज़ी में <small>(वैकल्पिक, जैसे PLUMBER)</small></label><input id="title" type="text" maxlength="40">
+  <label for="services">आप कौन से काम करते हैं <small>(कॉमा से अलग करें, अधिकतम 8)</small></label>
+  <textarea id="services" rows="2" placeholder="नल व पाइप, टंकी सफ़ाई, मोटर रिपेयर"></textarea>
+  <label for="photo">आपकी फ़ोटो <small>(सामने से, साफ़ रोशनी में)</small></label>
+  <input id="photo" type="file" accept="image/*" required>
+  <label for="phone">फ़ोन नंबर <small>(वैकल्पिक, देने पर QR से सीधे WhatsApp खुलेगा)</small></label>
+  <input id="phone" type="tel" inputmode="numeric" maxlength="15" autocomplete="tel">
+  <div id="phonebox" class="row" hidden><input id="pconsent" type="checkbox"><label for="pconsent" style="margin:0;font-weight:400">मैं अपना फ़ोन नंबर इस पोस्टर पर और QR में दिखाने की सहमति देता/देती हूँ।</label></div>
+
+  <div class="row" style="margin-top:16px"><input id="own" type="checkbox"><label for="own" style="margin:0;font-weight:400">यह फ़ोटो मेरी है, या मेरे पास इसे इस्तेमाल करने की अनुमति है। जानकारी सही है और मैं कोई झूठा दावा नहीं कर रहा/रही।</label></div>
+  <div id="ts"></div>
+  <div id="err" class="msg err" hidden role="alert"></div>
+  <button id="go" class="btn full" type="submit" style="margin-top:14px">पोस्टर बनाएँ</button>
+</form>
+
+<section id="wait" class="card result" hidden aria-live="polite"><div class="spin"></div><p>पोस्टर तैयार हो रहा है… कुछ सेकंड रुकिए।</p></section>
+<section id="done" class="card result" hidden>
+  <img id="img" alt="आपका पोस्टर"><div class="actions">
+  <a id="dl" class="btn" download="poster.png">डाउनलोड करें</a>
+  <button id="share" class="btn ghost" type="button">WhatsApp / शेयर करें</button>
+  <button id="again" class="btn ghost" type="button">नया पोस्टर</button></div>
+  <p class="hint">पोस्टर 24 घंटे बाद सर्वर से हट जाता है। अभी डाउनलोड कर लें।</p>
+</section>
+</main>
+<footer>
+<p>आपकी फ़ोटो पोस्टर बनते ही मिटा दी जाती है। Kaamo Posters सिर्फ़ एक पोस्टर बनाने का टूल है; पोस्टर पर लिखी बातों की ज़िम्मेदारी उसे बनाने वाले की है।</p>
+<p id="grv" hidden>शिकायत या पोस्टर हटवाने के लिए: <a id="grvlink"></a></p>
+</footer></div>
+<script src="/static/app.js"></script></body></html>

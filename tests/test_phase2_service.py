@@ -1,263 +1,181 @@
-"""Phase 2 tests: auth, rate limit, SSRF guard, input deletion, phone consent, prohibited terms, template upload security."""
+"""Service tests on a SQLite Store: public flow, admin, API keys, abuse controls, template upload safety, deletion."""
 
 from __future__ import annotations
 
 import json
 import os
-import shutil
 import tempfile
 import unittest
 from pathlib import Path
 
+os.environ["POSTER_NO_AUTOAPP"] = "1"
+os.environ["ADMIN_CODE"] = "test-admin-code-123"
+os.environ.pop("TURNSTILE_SECRET", None)
+
+import sqlalchemy as sa
 from fastapi.testclient import TestClient
 
-from src.auth import SlidingWindowRateLimiter
 from src.config import TEMPLATES_DIR
-from src.errors import ErrorCode, PosterError
-from src.jobs import JobQueue, process_one_job
+from src.jobs import process_one_job
 from src.server import create_app
-from src.storage import LocalStorageBackend
-from src.templates.validate_assets import validate_template_bundle
+from src.store import Store
 
 ROOT = Path(__file__).resolve().parent.parent
-FIX_DIR = ROOT / "tests" / "fixtures"
-SECRET = "test-super-secret-token"
+PHOTO = (ROOT / "tests" / "fixtures" / "photo_01_light_navy.jpg").read_bytes()
+ADMIN = {"X-Admin-Request": "1"}
 
 
-class TestPhase2Service(unittest.TestCase):
-    def setUp(self) -> None:
-        os.environ["POSTER_API_SECRET"] = SECRET
+class ServiceTests(unittest.TestCase):
+    def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.tmp_path = Path(self.tmp.name)
-        self.queue = JobQueue(self.tmp_path / "jobs.db")
-        self.storage = LocalStorageBackend(self.tmp_path / "storage")
-        self.limiter = SlidingWindowRateLimiter(max_requests=5, window_seconds=3600)
-        self.app = create_app(
-            queue=self.queue,
-            storage=self.storage,
-            rate_limiter=self.limiter,
-            start_worker=False,  # deterministic worker stepping
-        )
-        self.client = TestClient(self.app)
-        self.headers = {"Authorization": f"Bearer {SECRET}"}
+        p = Path(self.tmp.name)
+        self.store = Store(sa.create_engine(f"sqlite:///{p/'t.db'}"), p / "cache")
+        self.app = create_app(store=self.store, start_worker=False)
+        self.c = TestClient(self.app)
 
-    def tearDown(self) -> None:
+    def tearDown(self):
         self.tmp.cleanup()
 
-    def _stage_input_photo(self, provider_id: str, fixture_name: str = "photo_01_light_navy.jpg") -> str:
-        rel = f"provider-photos/{provider_id}.jpg"
-        dest = self.storage.inputs_dir / rel
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy(FIX_DIR / fixture_name, dest)
-        return rel
+    # helpers
+    def public_post(self, **over):
+        data = {"template_id": "plumber-01", "name": "रमेश कुमार", "city": "जयपुर", "title": "PLUMBER",
+                "services": "नल, पाइप", "owner_confirm": "true"}
+        data.update(over)
+        return self.c.post("/api/public/posters", data=data, files={"photo": ("p.jpg", PHOTO, "image/jpeg")})
 
-    def test_healthz_and_auth_enforcement(self):
-        r = self.client.get("/healthz")
+    def login(self):
+        r = self.c.post("/admin/api/login", json={"code": "test-admin-code-123"}, headers=ADMIN)
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json(), {"status": "ok"})
 
-        body = {
-            "templateId": "plumber-01",
-            "providerId": "prov-100",
-            "fields": {"name": "राजेश शर्मा", "city": "चित्तौड़गढ़"},
-            "photoPath": "provider-photos/prov-100.jpg",
-            "qrUrl": "https://kaamo-web.vercel.app/p/100",
-        }
-        # No auth header -> 401
-        self.assertEqual(self.client.post("/v1/jobs", json=body).status_code, 401)
-        # Wrong token -> 401
-        self.assertEqual(
-            self.client.post("/v1/jobs", json=body, headers={"Authorization": "Bearer wrong"}).status_code,
-            401,
-        )
+    def photo_blobs(self):
+        with self.store.engine.connect() as c:
+            return [r.photo_blob for r in c.execute(sa.text("select photo_blob from jobs")) if r.photo_blob]
 
-    def test_ssrf_and_cross_provider_photo_path_rejected(self):
-        bad_paths = [
-            "https://evil.example.com/photo.jpg",
-            "../etc/passwd.jpg",
-            "provider-photos/other-provider.jpg",
-        ]
-        for bp in bad_paths:
-            resp = self.client.post(
-                "/v1/jobs",
-                headers=self.headers,
-                json={
-                    "templateId": "plumber-01",
-                    "providerId": "prov-200",
-                    "fields": {"name": "राजेश शर्मा"},
-                    "photoPath": bp,
-                    "qrUrl": "https://kaamo-web.vercel.app/p/200",
-                },
-            )
-            self.assertEqual(resp.status_code, 400)
-            self.assertEqual(resp.json()["detail"]["error"], ErrorCode.PHOTO_PATH_FORBIDDEN)
+    # public
+    def test_public_flow_and_input_deleted(self):
+        self.assertTrue(self.c.get("/api/public/templates").json())
+        r = self.public_post()
+        self.assertEqual(r.status_code, 202, r.text)
+        jid = r.json()["jobId"]
+        self.assertEqual(self.c.get(f"/api/public/posters/{jid}").json()["status"], "queued")
+        process_one_job(self.store)
+        j = self.c.get(f"/api/public/posters/{jid}").json()
+        self.assertEqual(j["status"], "done", j)
+        f = self.c.get(j["files"]["status"])
+        self.assertEqual(f.status_code, 200)
+        self.assertTrue(f.content.startswith(b"\x89PNG"))
+        self.assertEqual(self.photo_blobs(), [])
 
-    def test_rate_limit_refuses_6th_request_in_one_hour(self):
-        for i in range(5):
-            rel = self._stage_input_photo("prov-rate")
-            r = self.client.post(
-                "/v1/jobs",
-                headers=self.headers,
-                json={
-                    "templateId": "plumber-01",
-                    "providerId": "prov-rate",
-                    "fields": {"name": "राजेश शर्मा"},
-                    "photoPath": rel,
-                    "qrUrl": "https://kaamo-web.vercel.app/p/rate",
-                },
-            )
-            self.assertEqual(r.status_code, 202, f"Request {i + 1} failed: {r.text}")
+    def test_ownership_required(self):
+        r = self.public_post(owner_confirm="false")
+        self.assertEqual(r.status_code, 400)
 
-        # 6th request must be refused with 429 RATE_LIMITED
-        r6 = self.client.post(
-            "/v1/jobs",
-            headers=self.headers,
-            json={
-                "templateId": "plumber-01",
-                "providerId": "prov-rate",
-                "fields": {"name": "राजेश शर्मा"},
-                "photoPath": "provider-photos/prov-rate.jpg",
-                "qrUrl": "https://kaamo-web.vercel.app/p/rate",
-            },
-        )
-        self.assertEqual(r6.status_code, 429)
-        self.assertEqual(r6.json()["detail"]["error"], ErrorCode.RATE_LIMITED)
+    def test_prohibited_term(self):
+        self.assertEqual(self.public_post(title="BEST VERIFIED").status_code, 400)
 
-    def test_full_async_job_and_input_photo_deleted_after_finish(self):
-        rel = self._stage_input_photo("prov-clean", "photo_07_jcb_yellow.jpg")
-        input_file = self.storage.inputs_dir / rel
-        self.assertTrue(input_file.exists())
+    def test_phone_needs_consent(self):
+        self.assertEqual(self.public_post(phone="9876543210", phone_consent="false").status_code, 400)
 
-        r = self.client.post(
-            "/v1/jobs",
-            headers=self.headers,
-            json={
-                "templateId": "jcb-01",
-                "providerId": "prov-clean",
-                "fields": {
-                    "name": "हरिओम गुर्जर",
-                    "city": "चित्तौड़गढ़",
-                    "services": ["मिट्टी खुदाई", "लोडिंग कार्य"],
-                    "phone": "+91 98765 43210",
-                },
-                "phoneConsent": True,
-                "photoPath": rel,
-                "qrUrl": "https://kaamo-web.vercel.app/p/jcb-clean",
-                "outputs": ["status", "square"],
-            },
-        )
-        self.assertEqual(r.status_code, 202)
-        job_id = r.json()["jobId"]
+    def test_burst_limit(self):
+        codes = [self.public_post().status_code for _ in range(5)]
+        self.assertIn(429, codes)
 
-        # Step worker synchronously
-        processed = process_one_job(self.queue, self.storage)
-        self.assertEqual(processed, job_id)
+    # admin
+    def test_admin_requires_login_and_code(self):
+        self.assertEqual(self.c.get("/admin/api/templates").status_code, 401)
+        r = self.c.post("/admin/api/login", json={"code": "wrong"}, headers=ADMIN)
+        self.assertEqual(r.status_code, 401)
+        self.login()
+        self.assertEqual(self.c.get("/admin/api/templates").status_code, 200)
 
-        # Input photo copy MUST be deleted immediately after job finishes
-        self.assertFalse(input_file.exists(), "Input photo was not deleted after job completion!")
+    def test_admin_mutation_needs_header(self):
+        self.login()
+        r = self.c.put("/admin/api/settings", json={"public_enabled": False})
+        self.assertEqual(r.status_code, 403)
+        r = self.c.put("/admin/api/settings", json={"public_enabled": False}, headers=ADMIN)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(self.public_post().status_code, 503)
 
-        status_resp = self.client.get(f"/v1/jobs/{job_id}", headers=self.headers)
-        self.assertEqual(status_resp.status_code, 200)
-        data = status_resp.json()
-        self.assertEqual(data["status"], "done")
-        self.assertIn("status", data["files"])
-        self.assertIn("square", data["files"])
+    # keys
+    def make_key(self, **over):
+        self.login()
+        body = {"name": "Kaamo", "allowed_qr_hosts": ["kaamo.example.com"], "rate_per_hour": 60}
+        body.update(over)
+        r = self.c.post("/admin/api/keys", json=body, headers=ADMIN)
+        self.assertEqual(r.status_code, 200, r.text)
+        self.c.cookies.clear()
+        return r.json()["key"]
 
-    def test_phone_without_consent_and_prohibited_terms_fail_cleanly(self):
-        # 1. Phone without consent -> PHONE_CONSENT_REQUIRED + input deleted
-        rel1 = self._stage_input_photo("prov-nophone")
-        r1 = self.client.post(
-            "/v1/jobs",
-            headers=self.headers,
-            json={
-                "templateId": "plumber-01",
-                "providerId": "prov-nophone",
-                "fields": {"name": "राजेश शर्मा", "phone": "+91 98765 43210"},
-                "phoneConsent": False,
-                "photoPath": rel1,
-                "qrUrl": "https://kaamo-web.vercel.app/p/nophone",
-            },
-        )
-        jid1 = r1.json()["jobId"]
-        process_one_job(self.queue, self.storage)
-        j1 = self.client.get(f"/v1/jobs/{jid1}", headers=self.headers).json()
-        self.assertEqual(j1["status"], "failed")
-        self.assertEqual(j1["error"], ErrorCode.PHONE_CONSENT_REQUIRED)
-        self.assertFalse((self.storage.inputs_dir / rel1).exists())
+    def key_post(self, key, qr="https://kaamo.example.com/p/1"):
+        return self.c.post("/v1/posters", headers={"Authorization": f"Bearer {key}"},
+                           data={"template_id": "plumber-01", "name": "रमेश", "qr_url": qr},
+                           files={"photo": ("p.jpg", PHOTO, "image/jpeg")})
 
-        # 2. Prohibited term ("Verified") -> PROHIBITED_TERMS
-        rel2 = self._stage_input_photo("prov-prohib")
-        r2 = self.client.post(
-            "/v1/jobs",
-            headers=self.headers,
-            json={
-                "templateId": "plumber-01",
-                "providerId": "prov-prohib",
-                "fields": {"name": "Verified Best Plumber"},
-                "photoPath": rel2,
-                "qrUrl": "https://kaamo-web.vercel.app/p/prohib",
-            },
-        )
-        jid2 = r2.json()["jobId"]
-        process_one_job(self.queue, self.storage)
-        j2 = self.client.get(f"/v1/jobs/{jid2}", headers=self.headers).json()
-        self.assertEqual(j2["status"], "failed")
-        self.assertEqual(j2["error"], ErrorCode.PROHIBITED_TERMS)
+    def test_key_flow(self):
+        key = self.make_key()
+        self.assertEqual(self.c.get("/v1/templates").status_code, 401)
+        r = self.key_post(key)
+        self.assertEqual(r.status_code, 202, r.text)
+        process_one_job(self.store)
+        j = self.c.get(f"/v1/posters/{r.json()['jobId']}", headers={"Authorization": f"Bearer {key}"}).json()
+        self.assertEqual(j["status"], "done", j)
+        self.assertTrue(j["files"]["status"].startswith("http"))
 
-    def test_template_upload_security_rejects_svg_script_bad_font_and_off_canvas(self):
-        tpl_dir = TEMPLATES_DIR / "plumber-01"
-        good_json = json.loads((tpl_dir / "template.json").read_text(encoding="utf-8"))
-        good_bg = (tpl_dir / "background.png").read_bytes()
+    def test_key_qr_host_forbidden(self):
+        key = self.make_key()
+        self.assertEqual(self.key_post(key, "https://evil.example.org/x").status_code, 400)
+        self.assertEqual(self.key_post(key, "http://kaamo.example.com/x").status_code, 400)
 
-        # Valid bundle passes
-        schema, sanitized = validate_template_bundle(
-            {"template.json": json.dumps(good_json).encode("utf-8"), "background.png": good_bg}
-        )
-        self.assertEqual(schema.id, "plumber-01")
-        self.assertIn("background.png", sanitized)
+    def test_key_revoke(self):
+        key = self.make_key()
+        self.login()
+        kid = self.c.get("/admin/api/keys").json()[0]["id"]
+        self.c.delete(f"/admin/api/keys/{kid}", headers=ADMIN)
+        self.assertEqual(self.key_post(key).status_code, 401)
 
-        # 1. SVG rejected
-        with self.assertRaises(PosterError):
-            validate_template_bundle(
-                {
-                    "template.json": json.dumps(good_json).encode("utf-8"),
-                    "background.png": good_bg,
-                    "overlay.svg": b"<svg xmlns='http://www.w3.org/2000/svg'></svg>",
-                }
-            )
+    def test_key_rate_limit(self):
+        key = self.make_key(rate_per_hour=2)
+        codes = [self.key_post(key).status_code for _ in range(3)]
+        self.assertEqual(codes, [202, 202, 429])
 
-        # 2. <script> inside template.json rejected
-        bad_script = json.loads(json.dumps(good_json))
-        bad_script["name"] = "<script>alert(1)</script>"
-        with self.assertRaises(PosterError):
-            validate_template_bundle(
-                {"template.json": json.dumps(bad_script).encode("utf-8"), "background.png": good_bg}
-            )
+    # template upload safety
+    def bundle(self, tid="my-tpl"):
+        d = TEMPLATES_DIR / "plumber-01"
+        spec = json.loads((d / "template.json").read_text(encoding="utf-8"))
+        spec["id"] = tid
+        files = [("files", ("template.json", json.dumps(spec).encode(), "application/json"))]
+        for n in ("background.png", "overlay.png", "preview.jpg"):
+            files.append(("files", (n, (d / n).read_bytes(), "image/png")))
+        return files
 
-        # 3. Unknown font rejected
-        bad_font = json.loads(json.dumps(good_json))
-        bad_font["fields"][0]["font"] = "ComicSansMS-900"
-        with self.assertRaises(PosterError):
-            validate_template_bundle(
-                {"template.json": json.dumps(bad_font).encode("utf-8"), "background.png": good_bg}
-            )
+    def test_template_upload_ok_then_disabled(self):
+        self.login()
+        r = self.c.post("/admin/api/templates", files=self.bundle(), headers=ADMIN)
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertFalse(r.json()["enabled"])
 
-        # 4. Coordinate off canvas rejected
-        bad_coord = json.loads(json.dumps(good_json))
-        bad_coord["photo"]["x"] = 900
-        with self.assertRaises(PosterError):
-            validate_template_bundle(
-                {"template.json": json.dumps(bad_coord).encode("utf-8"), "background.png": good_bg}
-            )
+    def test_template_upload_rejects_svg_and_script(self):
+        self.login()
+        files = self.bundle() + [("files", ("x.svg", b"<svg><script>alert(1)</script></svg>", "image/svg+xml"))]
+        self.assertEqual(self.c.post("/admin/api/templates", files=files, headers=ADMIN).status_code, 400)
+        files = self.bundle() + [("files", ("a.html", b"<script>1</script>", "text/html"))]
+        self.assertEqual(self.c.post("/admin/api/templates", files=files, headers=ADMIN).status_code, 400)
 
-        # 5. Missing mandatory DPDP footer rejected
-        bad_footer = json.loads(json.dumps(good_json))
-        bad_footer["footer"]["text"] = "Best service guaranteed!"
-        with self.assertRaises(PosterError):
-            validate_template_bundle(
-                {"template.json": json.dumps(bad_footer).encode("utf-8"), "background.png": good_bg}
-            )
+    def test_purge_removes_old_outputs(self):
+        self.public_post()
+        process_one_job(self.store)
+        with self.store.engine.begin() as c:
+            c.execute(sa.text("update jobs set created_at='2000-01-01 00:00:00'"))
+        self.store.purge(24, 30)
+        with self.store.engine.connect() as c:
+            self.assertEqual(c.execute(sa.text("select count(*) from jobs")).scalar(), 0)
+            self.assertEqual(c.execute(sa.text("select count(*) from blobs")).scalar(), 0)
+
+    def test_pages_and_healthz(self):
+        self.assertEqual(self.c.get("/healthz").status_code, 200)
+        for p in ("/", "/admin", "/privacy", "/static/app.js"):
+            self.assertEqual(self.c.get(p).status_code, 200, p)
 
 
 if __name__ == "__main__":
-    unittest.main(verbosity=2)
+    unittest.main()

@@ -20,6 +20,12 @@ class ErrorCode:
     RATE_LIMITED = "RATE_LIMITED"
     UNAUTHORIZED = "UNAUTHORIZED"
     RENDER_FAILED = "RENDER_FAILED"
+    OWNERSHIP_REQUIRED = "OWNERSHIP_REQUIRED"
+    CAPTCHA_FAILED = "CAPTCHA_FAILED"
+    PUBLIC_DISABLED = "PUBLIC_DISABLED"
+    QR_HOST_FORBIDDEN = "QR_HOST_FORBIDDEN"
+    TEMPLATE_FORBIDDEN = "TEMPLATE_FORBIDDEN"
+    INVALID_INPUT = "INVALID_INPUT"
 
 
 HINDI_MESSAGES: Dict[str, str] = {
@@ -33,9 +39,15 @@ HINDI_MESSAGES: Dict[str, str] = {
     ErrorCode.PHONE_CONSENT_REQUIRED: "पोस्टर पर फ़ोन नंबर दिखाने के लिए अलग सहमति आवश्यक है।",
     ErrorCode.TEMPLATE_NOT_FOUND: "चुना गया पोस्टर टेम्पलेट उपलब्ध नहीं है।",
     ErrorCode.TEMPLATE_INVALID: "पोस्टर टेम्पलेट मान्य नहीं है।",
-    ErrorCode.RATE_LIMITED: "आप एक घंटे में अधिकतम 5 पोस्टर बना सकते हैं। कृपया थोड़ी देर बाद प्रयास करें।",
+    ErrorCode.RATE_LIMITED: "बहुत ज़्यादा पोस्टर बन चुके हैं। कृपया थोड़ी देर बाद प्रयास करें।",
     ErrorCode.UNAUTHORIZED: "अनधिकृत अनुरोध।",
     ErrorCode.RENDER_FAILED: "पोस्टर तैयार करने में समस्या आई। कृपया पुनः प्रयास करें।",
+    ErrorCode.OWNERSHIP_REQUIRED: "आगे बढ़ने के लिए पुष्टि करें कि फ़ोटो आपकी है या आपके पास उसकी अनुमति है।",
+    ErrorCode.CAPTCHA_FAILED: "सुरक्षा जाँच पूरी नहीं हुई। कृपया पन्ना दोबारा खोलकर कोशिश करें।",
+    ErrorCode.PUBLIC_DISABLED: "अभी पोस्टर बनाना कुछ समय के लिए बंद है। कृपया बाद में कोशिश करें।",
+    ErrorCode.QR_HOST_FORBIDDEN: "यह QR लिंक इस API कुंजी के लिए अनुमत नहीं है।",
+    ErrorCode.TEMPLATE_FORBIDDEN: "यह टेम्पलेट इस API कुंजी के लिए अनुमत नहीं है।",
+    ErrorCode.INVALID_INPUT: "दी गई जानकारी सही नहीं है। कृपया जाँचें।",
 }
 
 

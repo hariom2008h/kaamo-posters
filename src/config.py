@@ -38,3 +38,9 @@ ALLOWED_TEMPLATE_EXTENSIONS = {".json", ".png", ".jpg", ".jpeg"}
 # Rate limiting & retention
 RATE_LIMIT_MAX_PER_HOUR = int(os.environ.get("RATE_LIMIT_MAX_PER_HOUR", "5"))
 POSTER_RETENTION_DAYS = int(os.environ.get("POSTER_RETENTION_DAYS", "30"))
+
+# Public (no sign-in) usage and retention
+PUBLIC_RETENTION_HOURS = int(os.environ.get("PUBLIC_RETENTION_HOURS", "24"))
+MAX_UPLOAD_PHOTO_BYTES = int(os.environ.get("MAX_UPLOAD_PHOTO_BYTES", str(8 * 1024 * 1024)))
+PUBLIC_SITE_URL = os.environ.get("PUBLIC_SITE_URL", "https://kaamo-posters.onrender.com/")
+GRIEVANCE_EMAIL = os.environ.get("GRIEVANCE_EMAIL", "")

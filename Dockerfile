@@ -20,6 +20,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY fonts/ ./fonts/
 COPY templates/ ./templates/
 COPY src/ ./src/
+COPY web/ ./web/
 
 # Run as non-root user
 RUN useradd --create-home --shell /bin/bash appuser && chown -R appuser:appuser /app

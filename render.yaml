@@ -5,13 +5,25 @@ services:
     plan: free
     healthCheckPath: /healthz
     envVars:
-      - key: POSTER_API_SECRET
+      - key: DATABASE_URL          # Neon pooled connection string
         sync: false
-      - key: SUPABASE_URL
+      - key: ADMIN_CODE            # long secret, never put in the repo
         sync: false
-      - key: SUPABASE_SERVICE_ROLE_KEY
+      - key: SESSION_SECRET        # optional; random string for signing admin cookie
+        generateValue: true
+      - key: OWNER_SALT            # random string for hashing visitor IPs
+        generateValue: true
+      - key: PUBLIC_BASE_URL       # e.g. https://kaamo-posters.onrender.com
         sync: false
-      - key: RATE_LIMIT_MAX_PER_HOUR
-        value: "5"
+      - key: PUBLIC_SITE_URL       # QR target when no phone is given
+        sync: false
+      - key: GRIEVANCE_EMAIL
+        sync: false
+      - key: TURNSTILE_SITE_KEY    # optional Cloudflare Turnstile
+        sync: false
+      - key: TURNSTILE_SECRET
+        sync: false
       - key: POSTER_RETENTION_DAYS
         value: "30"
+      - key: PUBLIC_RETENTION_HOURS
+        value: "24"

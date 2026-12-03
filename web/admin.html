@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Kaamo Posters — एडमिन</title>
+<link rel="stylesheet" href="/static/site.css"></head><body>
+<div class="wrap">
+<header class="top"><div class="brand">Kaamo <span>Posters</span> · एडमिन</div><button id="logout" class="btn ghost sm" hidden>बाहर निकलें</button></header>
+
+<section id="login" class="card" hidden>
+  <h2>एडमिन कोड डालें</h2>
+  <label for="code">कोड</label><input id="code" type="password" autocomplete="current-password">
+  <div id="lerr" class="msg err" hidden></div>
+  <button id="lgo" class="btn full" style="margin-top:12px">अंदर जाएँ</button>
+</section>
+
+<section id="panel" hidden>
+  <div class="tabs" role="tablist">
+    <button class="btn ghost sm on" data-tab="tpl">टेम्पलेट</button>
+    <button class="btn ghost sm" data-tab="keys">API कुंजियाँ</button>
+    <button class="btn ghost sm" data-tab="set">सेटिंग और आँकड़े</button>
+  </div>
+  <div id="msg" class="msg" hidden></div>
+
+  <div id="tab-tpl">
+    <div class="card"><h2>नया टेम्पलेट अपलोड करें</h2>
+      <p class="hint">template.json, background.png, overlay.png (वैकल्पिक) और preview.jpg एक साथ चुनें। सिर्फ़ JSON और PNG/JPEG चलते हैं। कोड, SVG या HTML अपलोड नहीं हो सकता। अपलोड के बाद टेम्पलेट बंद रहता है; जाँचकर चालू करें।</p>
+      <input id="tfiles" type="file" multiple accept=".json,.png,.jpg,.jpeg"><button id="tup" class="btn sm" style="margin-top:10px">अपलोड</button></div>
+    <div class="card" id="tlist"></div>
+  </div>
+
+  <div id="tab-keys" hidden>
+    <div class="card"><h2>नई API कुंजी</h2>
+      <label for="kname">नाम (जैसे Kaamo ऐप)</label><input id="kname" type="text" maxlength="120">
+      <label for="khosts">QR के लिए अनुमत डोमेन <small>(कॉमा से अलग, जैसे kaamo-web.vercel.app)</small></label><input id="khosts" type="text">
+      <label for="krate">प्रति घंटे अधिकतम पोस्टर</label><input id="krate" type="number" value="60" min="1" max="10000">
+      <label for="ktpl">सिर्फ़ ये टेम्पलेट <small>(खाली = सारे चालू टेम्पलेट; id कॉमा से अलग)</small></label><input id="ktpl" type="text">
+      <button id="kgo" class="btn sm" style="margin-top:12px">कुंजी बनाएँ</button>
+      <div id="knew" hidden><p class="msg ok">कुंजी सिर्फ़ अभी एक बार दिखेगी। इसे अभी सुरक्षित जगह कॉपी करें।</p><code class="key" id="kval"></code></div></div>
+    <div class="card" id="klist"></div>
+  </div>
+
+  <div id="tab-set" hidden>
+    <div class="card"><h2>जनता के लिए पन्ना</h2>
+      <div class="row"><input id="s_en" type="checkbox"><label for="s_en" style="margin:0;font-weight:400">पोस्टर बनाना चालू है</label></div>
+      <label for="s_h">एक व्यक्ति के लिए प्रति घंटे</label><input id="s_h" type="number" min="0">
+      <label for="s_d">एक व्यक्ति के लिए प्रति दिन</label><input id="s_d" type="number" min="0">
+      <label for="s_c">सबके मिलाकर प्रति दिन अधिकतम (ख़र्च की सुरक्षा)</label><input id="s_c" type="number" min="0">
+      <button id="sgo" class="btn sm" style="margin-top:12px">सेव करें</button></div>
+    <div class="card"><h2>आँकड़े</h2><pre id="stats" style="white-space:pre-wrap;margin:0;font-size:13px"></pre></div>
+  </div>
+</section></div>
+<script src="/static/admin.js"></script></body></html>
