@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: kaamo-posters
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: POSTER_API_SECRET
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: RATE_LIMIT_MAX_PER_HOUR
+        value: "5"
+      - key: POSTER_RETENTION_DAYS
+        value: "30"

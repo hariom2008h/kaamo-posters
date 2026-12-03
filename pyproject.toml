@@ -1,0 +1,5 @@
+[project]
+name = "kaamo-posters"
+version = "1.0.0"
+description = "WhatsApp Status poster generation microservice for Kaamo service providers"
+requires-python = ">=3.11"

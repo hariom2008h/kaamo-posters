@@ -1,0 +1,93 @@
+{
+  "id": "borewell-tractor-01",
+  "version": 1,
+  "name": "Borewell & Tractor Pro",
+  "categories": [
+    "borewell",
+    "tractor"
+  ],
+  "size": {
+    "w": 1080,
+    "h": 1920
+  },
+  "colorMode": "fromPhoto",
+  "fixedColors": {
+    "bg": "#1B2620",
+    "accent": "#D9A441",
+    "light": "#F1EFEA"
+  },
+  "defaultTitle": "BOREWELL & TRACTOR SERVICE",
+  "photo": {
+    "x": 220,
+    "y": 320,
+    "w": 640,
+    "h": 720,
+    "shape": "arch",
+    "fadeBottom": 0.42
+  },
+  "fields": [
+    {
+      "key": "name",
+      "x": 80,
+      "y": 1005,
+      "w": 920,
+      "h": 92,
+      "font": "NotoDevanagari-800",
+      "maxSize": 68,
+      "minSize": 36,
+      "color": "light",
+      "align": "center"
+    },
+    {
+      "key": "title",
+      "x": 210,
+      "y": 1112,
+      "w": 660,
+      "h": 58,
+      "font": "Inter-800",
+      "maxSize": 28,
+      "minSize": 20,
+      "color": "bg",
+      "align": "center",
+      "chip": "accent"
+    },
+    {
+      "key": "city",
+      "x": 90,
+      "y": 1188,
+      "w": 900,
+      "h": 48,
+      "font": "NotoDevanagari-500",
+      "maxSize": 34,
+      "minSize": 24,
+      "color": "light",
+      "align": "center"
+    }
+  ],
+  "services": {
+    "x": 80,
+    "y": 1265,
+    "w": 920,
+    "chipFont": "NotoDevanagari-700",
+    "size": 29,
+    "maxItems": 5
+  },
+  "qr": {
+    "x": 108,
+    "y": 1502,
+    "size": 156,
+    "fg": "bg",
+    "bg": "light"
+  },
+  "footer": {
+    "text": "Kaamo सिर्फ़ एक डायरेक्टरी है।",
+    "x": 80,
+    "y": 1700,
+    "w": 920,
+    "h": 36,
+    "font": "NotoDevanagari-500",
+    "size": 22,
+    "color": "light",
+    "align": "center"
+  }
+}
